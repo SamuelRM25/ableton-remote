@@ -3,6 +3,10 @@
 Formato: [versionado semántico](https://semver.org/lang/es/) — MAYOR.MENOR.PARCHE.
 Cada versión nueva se anota aquí arriba, con fecha.
 
+## 1.2.2 — 2026-11-07
+
+- Letras: al tocar una parte, la letra se queda donde estabas (ya no salta al final) y la parte entra justo en el cursor; en el iPad el teclado no se cierra.
+
 ## 1.2.1 — 2026-11-07
 
 - Letras: botones para marcar las partes (las de la canción y las comunes: Intro, Verso 2, Coro 2, Interludio, Instrumental, Vamp, Outro… y "+ Otra"), en el lugar del cursor.

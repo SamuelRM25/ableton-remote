@@ -265,6 +265,7 @@ export function LyricsView() {
   function startEdit() {
     if (!selName) return;
     setDraft(text);
+    lastCaret.current = null;
     setEditing(true);
   }
   function save() {
@@ -279,23 +280,39 @@ export function LyricsView() {
   const editor = useRef<HTMLTextAreaElement>(null);
   const caret = useRef<number | null>(null);
   // Leave the cursor right under the part just inserted, ready to type.
+  /** Where the cursor was last (tapping a part button can blur the box on iPad). */
+  const lastCaret = useRef<number | null>(null);
+  /** Scroll positions to keep while a part is inserted. */
+  const keepScroll = useRef<{ box: number; page: number } | null>(null);
+  const rememberCaret = () => {
+    const ta = editor.current;
+    if (ta) lastCaret.current = ta.selectionStart;
+  };
   useLayoutEffect(() => {
     const ta = editor.current;
     if (ta && caret.current !== null) {
-      ta.focus();
+      ta.focus({ preventScroll: true });
       ta.setSelectionRange(caret.current, caret.current);
+      lastCaret.current = caret.current;
       caret.current = null;
+    }
+    // Stay exactly where you were: never jump to the end of the lyrics.
+    if (ta && keepScroll.current) {
+      ta.scrollTop = keepScroll.current.box;
+      if (scroller.current) scroller.current.scrollTop = keepScroll.current.page;
+      keepScroll.current = null;
     }
   }, [draft]);
   /** Puts "[Name]" on its own line where the cursor is. */
   function insertPart(name: string) {
     const ta = editor.current;
-    const at = ta ? ta.selectionStart : draft.length;
+    const at = Math.min(draft.length, lastCaret.current ?? ta?.selectionStart ?? draft.length);
     const before = draft.slice(0, at);
     const after = draft.slice(at);
     const lead = before === "" ? "" : before.endsWith("\n\n") ? "" : before.endsWith("\n") ? "\n" : "\n\n";
     const tag = `${lead}[${name}]\n`;
     const next = before + tag + after.replace(/^\n/, "");
+    keepScroll.current = { box: ta?.scrollTop ?? 0, page: scroller.current?.scrollTop ?? 0 };
     caret.current = (before + tag).length;
     setDraft(next);
   }
@@ -523,7 +540,7 @@ export function LyricsView() {
                     <strong style={{ color: "var(--color-text-1)" }}>{project.name?.trim() || "sin guardar"}</strong>.
                   </p>
                   {songParts.length > 0 && (
-                    <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Partes de esta canción">
+                    <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Partes de esta canción" onMouseDown={(e) => e.preventDefault()}>
                       <span className="label-cap" style={{ fontSize: 10, marginRight: 4 }}>Esta canción</span>
                       {Array.from(new Set(songParts.map((p) => p.name).filter(Boolean))).map((n) => (
                         <LedKey key={`s:${n}`} size="sm" color="cue" active label={n} onClick={() => insertPart(n)} />
@@ -531,7 +548,7 @@ export function LyricsView() {
                       <LedKey size="sm" label="Todas en orden" title="Agrega todas las partes de la canción, en orden" onClick={insertParts} />
                     </div>
                   )}
-                  <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Partes comunes">
+                  <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Partes comunes" onMouseDown={(e) => e.preventDefault()}>
                     <span className="label-cap" style={{ fontSize: 10, marginRight: 4 }}>Comunes</span>
                     {COMMON_PARTS.map((n) => (
                       <LedKey key={`c:${n}`} size="sm" label={n} onClick={() => insertPart(n)} />
@@ -542,7 +559,14 @@ export function LyricsView() {
                 <textarea
                   ref={editor}
                   value={draft}
-                  onChange={(e) => setDraft(e.target.value)}
+                  onChange={(e) => {
+                    setDraft(e.target.value);
+                    lastCaret.current = e.target.selectionStart;
+                  }}
+                  onSelect={rememberCaret}
+                  onKeyUp={rememberCaret}
+                  onClick={rememberCaret}
+                  onBlur={rememberCaret}
                   autoFocus
                   aria-label={`Letra de ${selName}`}
                   placeholder={"Escribe la letra. Para marcar una parte, toca su botón de arriba."}

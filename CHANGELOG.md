@@ -3,6 +3,12 @@
 Formato: [versionado semántico](https://semver.org/lang/es/) — MAYOR.MENOR.PARCHE.
 Cada versión nueva se anota aquí arriba, con fecha.
 
+## 1.2.1 — 2026-11-07
+
+- Letras: botones para marcar las partes (las de la canción y las comunes: Intro, Verso 2, Coro 2, Interludio, Instrumental, Vamp, Outro… y "+ Otra"), en el lugar del cursor.
+- "Coro 2" ya no se confunde con "Coro": primero busca el nombre exacto y solo después uno parecido.
+- El editor dice en qué proyecto de Live se guarda la letra.
+
 ## 1.2.0 — 2026-11-07
 
 ### Letras tipo karaoke

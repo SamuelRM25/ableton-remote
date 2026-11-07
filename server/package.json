@@ -1,6 +1,6 @@
 {
   "name": "daw-remote-api",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "private": true,
   "description": "API de licencias y actualizaciones de DAW Remote (api.dawremote.app)",
   "type": "module",

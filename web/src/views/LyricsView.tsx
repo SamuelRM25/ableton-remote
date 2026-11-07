@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useAbleton } from "../lib/hooks";
 import { importLegacyData, legacyData, legacyHandled, useProject, useSongStructure, type SongItem } from "../lib/song-structure";
 import { LedKey } from "../components/hw";
@@ -61,14 +61,22 @@ function parseLyrics(text: string): { sections: Section[]; total: number; hasHea
   return { sections, total: n, hasHeaders };
 }
 
-const norm = (s: string) =>
+/** "Coro 2" → "coro 2" (exact match). */
+const exact = (s: string) =>
   s
     .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
+    .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
-    .replace(/\s*(x\s*\d+|\d+)\s*$/, "")
     .replace(/[^a-z0-9]+/g, " ")
     .trim();
+/** "Coro 2", "Coro x2" → "coro" (loose match, for a part written once). */
+const loose = (s: string) => exact(s).replace(/\s*(x\s*\d+|\d+)$/, "").trim();
+
+/** Common part names, offered as buttons while editing. */
+const COMMON_PARTS = [
+  "Intro", "Verso", "Verso 2", "Verso 3", "Pre-coro", "Coro", "Coro 2", "Post-coro", "Puente",
+  "Interludio", "Instrumental", "Solo", "Vamp", "Tag", "Outro", "Final",
+];
 
 function readPref<T extends string | number>(key: string, fallback: T): T {
   try {
@@ -174,10 +182,17 @@ export function LyricsView() {
     if (parsed.hasHeaders && partIdx >= 0) {
       let j = 0;
       let section = -1;
+      const find = (from: number, f: (t: string) => string, name: string) =>
+        parsed.sections.findIndex((sct, idx) => idx >= from && sct.title !== null && f(sct.title) === name);
       for (let i = 0; i <= partIdx; i++) {
-        const name = norm(songParts[i].name);
-        let k = parsed.sections.findIndex((sct, idx) => idx >= j && sct.title !== null && norm(sct.title) === name);
-        if (k < 0) k = parsed.sections.findIndex((sct) => sct.title !== null && norm(sct.title) === name);
+        const e = exact(songParts[i].name);
+        const l = loose(songParts[i].name);
+        // Next section with the same name; else the same name earlier (a
+        // chorus written once); else a looser match ("Coro 2" → "Coro").
+        let k = find(j, exact, e);
+        if (k < 0) k = find(0, exact, e);
+        if (k < 0) k = find(j, loose, l);
+        if (k < 0) k = find(0, loose, l);
         if (i === partIdx) section = k;
         if (k >= 0) j = k + 1;
       }
@@ -259,7 +274,34 @@ export function LyricsView() {
     else delete next[selName];
     st.setConfig({ ...config, lyrics: next });
     setEditing(false);
-    toast("Letra guardada en este proyecto. Guarda el proyecto en Live para conservarla.");
+    toast(`Letra guardada en «${project.name?.trim() || "proyecto sin guardar"}». Guarda el proyecto en Live (⌘S) para que quede en el archivo.`);
+  }
+  const editor = useRef<HTMLTextAreaElement>(null);
+  const caret = useRef<number | null>(null);
+  // Leave the cursor right under the part just inserted, ready to type.
+  useLayoutEffect(() => {
+    const ta = editor.current;
+    if (ta && caret.current !== null) {
+      ta.focus();
+      ta.setSelectionRange(caret.current, caret.current);
+      caret.current = null;
+    }
+  }, [draft]);
+  /** Puts "[Name]" on its own line where the cursor is. */
+  function insertPart(name: string) {
+    const ta = editor.current;
+    const at = ta ? ta.selectionStart : draft.length;
+    const before = draft.slice(0, at);
+    const after = draft.slice(at);
+    const lead = before === "" ? "" : before.endsWith("\n\n") ? "" : before.endsWith("\n") ? "\n" : "\n\n";
+    const tag = `${lead}[${name}]\n`;
+    const next = before + tag + after.replace(/^\n/, "");
+    caret.current = (before + tag).length;
+    setDraft(next);
+  }
+  function askCustomPart() {
+    const name = window.prompt("Nombre de la parte (igual al nombre del clip en Live):", "");
+    if (name && name.trim()) insertPart(name.trim().replace(/[[\]]/g, ""));
   }
   function insertParts() {
     const names = songParts.map((p) => p.name).filter(Boolean);
@@ -474,20 +516,36 @@ export function LyricsView() {
               </Empty>
             ) : editing ? (
               <div className="h-full flex flex-col" style={{ padding: "0 20px 20px" }}>
-                <div className="flex flex-wrap items-center gap-2" style={{ padding: "6px 0 10px", fontSize: 13, color: "var(--color-text-2)" }}>
-                  <span style={{ flex: "1 1 280px" }}>
-                    Escribe las partes entre corchetes, con los mismos nombres de tus clips de partes (por ejemplo
-                    <span className="value-mono"> [Verso] </span>o<span className="value-mono"> [Coro]</span>): así la letra baja
-                    sola, a tiempo con cada parte.
-                  </span>
-                  <LedKey size="sm" color="cue" label="Insertar partes" onClick={insertParts} disabled={songParts.length === 0} />
+                <div style={{ padding: "4px 0 10px", display: "flex", flexDirection: "column", gap: 8 }}>
+                  <p style={{ margin: 0, fontSize: 13, color: "var(--color-text-2)", lineHeight: 1.5 }}>
+                    Pon el cursor donde empieza cada parte y toca su botón. Así la letra baja sola, a tiempo con los clips
+                    de partes de Live. Se guarda en el proyecto{" "}
+                    <strong style={{ color: "var(--color-text-1)" }}>{project.name?.trim() || "sin guardar"}</strong>.
+                  </p>
+                  {songParts.length > 0 && (
+                    <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Partes de esta canción">
+                      <span className="label-cap" style={{ fontSize: 10, marginRight: 4 }}>Esta canción</span>
+                      {Array.from(new Set(songParts.map((p) => p.name).filter(Boolean))).map((n) => (
+                        <LedKey key={`s:${n}`} size="sm" color="cue" active label={n} onClick={() => insertPart(n)} />
+                      ))}
+                      <LedKey size="sm" label="Todas en orden" title="Agrega todas las partes de la canción, en orden" onClick={insertParts} />
+                    </div>
+                  )}
+                  <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Partes comunes">
+                    <span className="label-cap" style={{ fontSize: 10, marginRight: 4 }}>Comunes</span>
+                    {COMMON_PARTS.map((n) => (
+                      <LedKey key={`c:${n}`} size="sm" label={n} onClick={() => insertPart(n)} />
+                    ))}
+                    <LedKey size="sm" label="+ Otra…" onClick={askCustomPart} />
+                  </div>
                 </div>
                 <textarea
+                  ref={editor}
                   value={draft}
                   onChange={(e) => setDraft(e.target.value)}
                   autoFocus
                   aria-label={`Letra de ${selName}`}
-                  placeholder={"[Verso]\nPrimera línea…\n\n[Coro]\n…"}
+                  placeholder={"Escribe la letra. Para marcar una parte, toca su botón de arriba."}
                   className="flex-1 w-full well"
                   style={{
                     padding: 18,

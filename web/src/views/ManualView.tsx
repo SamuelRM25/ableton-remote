@@ -214,10 +214,11 @@ const SECTIONS: Section[] = [
             letra baja sola, con la línea actual resaltada.
           </li>
           <li>
-            Para que baje <strong>a tiempo con cada parte</strong>, escribe las partes entre corchetes con los mismos
-            nombres de tus clips de partes: <code>[Intro]</code>, <code>[Verso]</code>, <code>[Coro]</code>… El botón{" "}
-            <strong>Insertar partes</strong> los pone por ti. Un coro escrito una sola vez sirve para todas las veces
-            que se repite. Sin corchetes, la letra baja pareja de principio a fin de la canción.
+            Para que baje <strong>a tiempo con cada parte</strong>: al editar, pon el cursor donde empieza cada parte
+            y toca su botón. Arriba están las partes de esa canción (las de tus clips) y abajo las comunes: Intro,
+            Verso, Verso 2, Pre-coro, Coro, Coro 2, Puente, Interludio, Instrumental, Vamp, Outro… o <strong>+ Otra</strong>{" "}
+            para cualquier nombre. Usa el mismo nombre que el clip de la parte en Live. Un coro escrito una sola vez sirve
+            para todas sus repeticiones. Sin partes marcadas, la letra baja pareja de principio a fin.
           </li>
           <li>Si mueves la letra con el dedo, el karaoke espera unos segundos; <strong>Volver a seguir</strong> lo retoma.</li>
         </ul>

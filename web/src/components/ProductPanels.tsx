@@ -5,6 +5,7 @@ import { useAbleton, useLicense, useLiveProp, useRawAbleton } from "../lib/hooks
 import {
   ACCOUNT_URL,
   BUY_URL,
+  activateKey,
   PLAN_LABEL,
   compareVersions,
   deactivateHere,
@@ -51,6 +52,7 @@ export function LicensePanel() {
   const license = useLicense();
   const client = useRawAbleton();
   const [busy, setBusy] = useState<string | null>(null);
+  const [key, setKey] = useState("");
 
   if (!license || license.state === "legacy") return null;
 
@@ -72,6 +74,38 @@ export function LicensePanel() {
         <Led on color={ok ? (license.warn ? "cue" : "play") : "critical"} size={8} />
         <span style={{ fontSize: 15, fontWeight: 600 }}>{stateText(license)}</span>
       </div>
+      {!ok && (
+        <form
+          className="flex flex-wrap items-center gap-2"
+          style={{ marginBottom: 14 }}
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!client || key.trim().length < 8) return;
+            void run("activate", async () => {
+              const s = await activateKey(client, key);
+              abletonStore.getState().setLicense(s);
+              toast(s.valid ? "Licencia activada en esta computadora" : stateText(s));
+              if (s.valid) setKey("");
+            });
+          }}
+        >
+          <label htmlFor="settings-key" className="sr-only">Clave de licencia</label>
+          <input
+            id="settings-key"
+            value={key}
+            onChange={(e) => setKey(e.target.value)}
+            placeholder="Clave de licencia"
+            autoCapitalize="characters"
+            autoCorrect="off"
+            spellCheck={false}
+            className="well value-mono"
+            style={{ height: 44, padding: "0 12px", fontSize: 15, flex: "1 1 240px", color: "var(--color-text-1)", outline: "none" }}
+          />
+          <button type="submit" className="tactile" disabled={!client || key.trim().length < 8 || !!busy} style={{ height: 44, padding: "0 18px", fontWeight: 700, color: "var(--color-accent-play)" }}>
+            {busy === "activate" ? "Activando…" : "Activar"}
+          </button>
+        </form>
+      )}
       <Grid
         rows={[
           ["Plan", PLAN_LABEL[license.plan ?? ""] ?? "—"],

@@ -8,6 +8,7 @@ import { TopBar } from "./components/TopBar";
 import { TransportBar } from "./components/TransportBar";
 import { ConnectionGate } from "./components/ConnectionGate";
 import { LicenseGate } from "./components/LicenseGate";
+import { ProjectBanner } from "./components/ProjectBanner";
 import { ProductWatch } from "./lib/product-watch";
 import { TransportView } from "./views/TransportView";
 import { SessionView } from "./views/SessionView";
@@ -16,6 +17,7 @@ import { MixerView } from "./views/MixerView";
 import { DeviceHub } from "./views/DeviceHub";
 import { SetlistHub } from "./views/SetlistHub";
 import { SetlistChain } from "./lib/setlist-chain";
+import { ProjectSync } from "./lib/song-structure";
 import { StageView } from "./views/StageView";
 import { LyricsView } from "./views/LyricsView";
 import { SettingsView } from "./views/SettingsView";
@@ -87,6 +89,7 @@ export function App() {
       <div className="h-full w-full bg-bg text-text-1">
         <StageView standalone />
         <LicenseGate />
+        <ProjectSync client={client} />
         <SetlistChain client={client} />
         <Toasts />
       </div>
@@ -98,7 +101,9 @@ export function App() {
       <TopBar view={VIEW_TITLES[view]} />
       <div className="flex-1 flex min-h-0">
         {!isMobile && <SideRail active={view} onSelect={setView} />}
-        <main className="flex-1 min-w-0 overflow-hidden">
+        <main className="flex-1 min-w-0 overflow-hidden flex flex-col">
+          <ProjectBanner />
+          <div className="flex-1 min-h-0">
           {view === "transport" && <TransportView />}
           {view === "session" && <SessionView />}
           {view === "pads" && <PadsView />}
@@ -109,6 +114,7 @@ export function App() {
           {view === "lyrics" && <LyricsView />}
           {view === "settings" && <SettingsView />}
           {view === "manual" && <ManualView />}
+          </div>
         </main>
       </div>
       <TransportBar />
@@ -116,6 +122,7 @@ export function App() {
       {!gateDismissed && <ConnectionGate onDismiss={() => setGateDismissed(true)} />}
       <LicenseGate />
       <ProductWatch />
+      <ProjectSync client={client} />
       <SetlistChain client={client} />
       <Toasts />
     </div>

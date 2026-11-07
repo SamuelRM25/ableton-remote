@@ -200,15 +200,53 @@ const SECTIONS: Section[] = [
     ),
   },
   {
-    title: "Lyrics: letras por marca",
+    title: "Lyrics: letras tipo karaoke",
     body: (
       <>
         <p>
-          Letras gigantes por marca, para leer de lejos en stage. Flechas
-          para cambiar de marca, <strong>Edit</strong> para escribir. Se
-          guardan en el dispositivo. Si tus marcas están agrupadas por
-          canción en el Setlist, úsalo junto a Lyrics.
+          Una letra por canción. Arriba eliges <strong>Setlist</strong> (solo las canciones del setlist que elijas,
+          en orden) o <strong>Todas</strong> (todas las canciones del proyecto). <strong>Editar</strong> para escribir;
+          <strong> A− / A+</strong> cambia el tamaño.
         </p>
+        <ul>
+          <li>
+            <strong>Karaoke:</strong> con <strong>Seguir a Live</strong> encendido se muestra la canción que suena y la
+            letra baja sola, con la línea actual resaltada.
+          </li>
+          <li>
+            Para que baje <strong>a tiempo con cada parte</strong>, escribe las partes entre corchetes con los mismos
+            nombres de tus clips de partes: <code>[Intro]</code>, <code>[Verso]</code>, <code>[Coro]</code>… El botón{" "}
+            <strong>Insertar partes</strong> los pone por ti. Un coro escrito una sola vez sirve para todas las veces
+            que se repite. Sin corchetes, la letra baja pareja de principio a fin de la canción.
+          </li>
+          <li>Si mueves la letra con el dedo, el karaoke espera unos segundos; <strong>Volver a seguir</strong> lo retoma.</li>
+        </ul>
+      </>
+    ),
+  },
+  {
+    title: "Cada proyecto de Live tiene sus propios datos",
+    body: (
+      <>
+        <p>
+          Los setlists, las pistas de canciones y partes, los BPM, las duraciones y las letras se guardan{" "}
+          <strong>dentro del proyecto de Live</strong>. Si abres otro proyecto, ves solo lo de ese proyecto; un proyecto
+          nuevo empieza vacío.
+        </p>
+        <ul>
+          <li>
+            Se quedan en el archivo cuando <strong>guardas el proyecto en Live (⌘S)</strong>. Mientras no lo guardas, el
+            iPad conserva una copia por nombre de proyecto.
+          </li>
+          <li>
+            La primera vez, la app ofrece traer a un proyecto lo que tenías antes de esta versión. También está en
+            Ajustes → Respaldo → <strong>Traer datos de la versión anterior</strong>.
+          </li>
+          <li>
+            <strong>Reanalizar</strong> (arriba a la derecha) vuelve a leer toda la sesión: pistas, clips, marcas,
+            dispositivos, setlists y letras. Úsalo si cambiaste algo en Live y la app no lo muestra.
+          </li>
+        </ul>
       </>
     ),
   },

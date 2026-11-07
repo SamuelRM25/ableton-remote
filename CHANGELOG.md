@@ -3,8 +3,22 @@
 Formato: [versionado semántico](https://semver.org/lang/es/) — MAYOR.MENOR.PARCHE.
 Cada versión nueva se anota aquí arriba, con fecha.
 
-## Sin publicar
+## 1.2.0 — 2026-11-07
 
+### Letras tipo karaoke
+- Lyrics por canción: modo **Setlist** (las canciones del setlist elegido, en orden) y **Todas**.
+- Con **Seguir a Live** muestra la canción que suena y la letra baja sola con la línea actual resaltada.
+- Las partes escritas como `[Verso]`, `[Coro]`… se sincronizan con los clips de partes; botón **Insertar partes**.
+- Tamaño de letra ajustable; si mueves la letra a mano, el karaoke espera y luego retoma.
+
+### Cada proyecto de Live con sus propios datos
+- Setlists, pistas, BPM, duraciones y letras se guardan dentro del proyecto de Live, no en el iPad.
+- Un proyecto nuevo empieza vacío (antes mostraba canciones de otro proyecto).
+- Oferta única para traer los datos de la versión anterior; también en Ajustes → Respaldo.
+
+### Otros
+- Botón **Reanalizar** arriba: vuelve a leer toda la sesión de Live.
+- Ajustes → Licencia: campo para activar una clave aunque la app no la exija.
 - Logo nuevo (botón con aro LED y play) en la app, el ícono de inicio del iPad y la pestaña del navegador.
 - Sitio de ventas dawremote.app en español e inglés, con términos, privacidad, reembolsos y bienvenida.
 - El instalador abre la bienvenida en dawremote.app (copia local si no hay internet).

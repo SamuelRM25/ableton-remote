@@ -4,6 +4,8 @@ import { useAbleton, useConnectionStatus, useLiveProp, useLatency } from "../lib
 import { useSongClock } from "../lib/clock";
 import { Led, Meter } from "./hw";
 import { LogoMark } from "./Logo";
+import { IconRefresh } from "./icons";
+import { rescanSession } from "../lib/rescan";
 
 interface Props {
   view: string;
@@ -180,6 +182,21 @@ export function TopBar({ view }: Props) {
           </span>
         )}
       </div>
+
+      {/* Re-read the whole Live session */}
+      {connected && (
+        <button
+          type="button"
+          onClick={() => void rescanSession()}
+          className="tactile shrink-0 flex items-center gap-1.5"
+          title="Analizar de nuevo la sesión de Live (pistas, clips, marcas, setlists y letras)"
+          aria-label="Reanalizar la sesión de Live"
+          style={{ height: 36, padding: "0 12px", color: "var(--color-text-2)" }}
+        >
+          <IconRefresh size={18} />
+          <span className="label-cap hidden md:inline" style={{ fontSize: 10 }}>Reanalizar</span>
+        </button>
+      )}
 
       {/* CPU */}
       {cpu !== undefined && (

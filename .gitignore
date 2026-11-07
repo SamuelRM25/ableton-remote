@@ -12,3 +12,4 @@ server/.secrets/
 server/data/
 server/releases/*.pkg
 *.pkg
+server/releases/*-dev.zip

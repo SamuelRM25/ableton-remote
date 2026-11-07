@@ -61,37 +61,100 @@ export interface SongConfig {
   measured: Record<string, { sec: number; tempo: number }>;
   setlists: Setlist[];
   activeSetlist: string | null;
+  /** Lyrics per song name. Lines like "[Coro]" mark the song's parts. */
+  lyrics: Record<string, string>;
 }
 
-const CONFIG_KEY = "ableton-remote.songpads.v1";
-/** Same config, saved inside the Live set so every device sees it. */
+/**
+ * Before v1.2 the config lived on each iPad (one for every Live set). It is
+ * now kept per Live project; this old copy is only offered once, to import.
+ */
+const LEGACY_CONFIG_KEY = "ableton-remote.songpads.v1";
+const LEGACY_LYRICS_KEY = "ableton-remote.lyrics.v1";
+/** Set once the old data was imported or declined: stop offering it. */
+const LEGACY_DONE_KEY = "ableton-remote.legacy.done";
+export function legacyHandled(): boolean {
+  try {
+    return localStorage.getItem(LEGACY_DONE_KEY) === "1";
+  } catch {
+    return true;
+  }
+}
+export function markLegacyHandled() {
+  try {
+    localStorage.setItem(LEGACY_DONE_KEY, "1");
+  } catch {
+    // ignore
+  }
+}
+/** The config inside the Live set (saved with the .als): the source of truth. */
 const LIVE_DATA_KEY = "ableton-remote.songconfig.v1";
+/** Per-project copy on this device, for sets you haven't saved yet. */
+const projectCacheKey = (name: string) => `ableton-remote.project.${name}`;
 let liveClient: Ableton | null = null;
 
-function loadConfig(): SongConfig {
-  const empty: SongConfig = {
-    songTrack: "",
-    partsTrack: "",
-    partsSource: "track",
-    launch: "clip",
-    follow: true,
-    chain: false,
-    picks: {},
-    bpm: {},
-    measured: {},
-    setlists: [],
-    activeSetlist: null,
+export const EMPTY_CONFIG: SongConfig = {
+  songTrack: "",
+  partsTrack: "",
+  partsSource: "track",
+  launch: "clip",
+  follow: true,
+  chain: false,
+  picks: {},
+  bpm: {},
+  measured: {},
+  setlists: [],
+  activeSetlist: null,
+  lyrics: {},
+};
+
+/** A new, unsaved set has no usable name: never share data between those. */
+const namedProject = (name: string | null): name is string =>
+  !!name && !/^(untitled|sin t[ií]tulo|unbenannt|sans titre)\b/i.test(name.trim());
+
+function normalizeConfig(doc: Partial<SongConfig>): SongConfig {
+  return {
+    ...EMPTY_CONFIG,
+    ...doc,
+    picks: doc.picks ?? {},
+    bpm: doc.bpm ?? {},
+    measured: doc.measured ?? {},
+    setlists: Array.isArray(doc.setlists) ? doc.setlists : [],
+    lyrics: doc.lyrics && typeof doc.lyrics === "object" ? doc.lyrics : {},
   };
+}
+
+const hasContent = (c: Partial<SongConfig> | null | undefined) =>
+  !!c && (!!c.songTrack || (c.setlists?.length ?? 0) > 0 || Object.keys(c.lyrics ?? {}).length > 0);
+
+function readJson<T>(key: string): T | null {
   try {
-    const raw = localStorage.getItem(CONFIG_KEY);
-    return raw ? { ...empty, ...(JSON.parse(raw) as Partial<SongConfig>) } : empty;
+    const raw = localStorage.getItem(key);
+    return raw ? (JSON.parse(raw) as T) : null;
   } catch {
-    return empty;
+    return null;
   }
+}
+
+/** What the iPad had before data moved into each project (to import once). */
+export function legacyData(): { config: SongConfig | null; lyrics: Record<string, string> } {
+  const c = readJson<Partial<SongConfig>>(LEGACY_CONFIG_KEY);
+  const lyrics = readJson<Record<string, string>>(LEGACY_LYRICS_KEY) ?? {};
+  return { config: c && hasContent(c) ? normalizeConfig(c) : null, lyrics };
+}
+
+export interface ProjectState {
+  /** Live set name ("" for a new, unsaved set). */
+  name: string | null;
+  /** The set's own data has been read. */
+  ready: boolean;
+  /** The set has no DAW Remote data but this device has older data to import. */
+  offerLegacy: boolean;
 }
 
 interface SongStore {
   config: SongConfig;
+  project: ProjectState;
   /** Key of the selected song clip. */
   selectedKey: string | null;
   /** Arrangement mode: part we're about to jump to (waiting for the 1). */
@@ -100,25 +163,68 @@ interface SongStore {
   select(key: string | null): void;
 }
 
-export const songStore = createStore<SongStore>((set) => ({
-  config: loadConfig(),
+export const songStore = createStore<SongStore>((set, get) => ({
+  config: EMPTY_CONFIG,
+  project: { name: null, ready: false, offerLegacy: false },
   selectedKey: null,
   pendingKey: null,
   setConfig(c) {
-    try {
-      localStorage.setItem(CONFIG_KEY, JSON.stringify(c));
-    } catch {
-      // storage unavailable — config lives for this session only
+    set({ config: c, project: { ...get().project, offerLegacy: false } });
+    const name = get().project.name;
+    if (namedProject(name)) {
+      try {
+        localStorage.setItem(projectCacheKey(name), JSON.stringify(c));
+      } catch {
+        // storage unavailable — the set itself still has it
+      }
     }
-    set({ config: c });
-    // Also store it in the Live set (saved with the .als), so a second
-    // iPad or phone — e.g. the Stage screen — uses the same tracks/parts.
+    // Stored in the Live set (saved with the .als): each project keeps its
+    // own songs, setlists and lyrics, and every iPad sees the same thing.
     if (liveClient) void liveClient.song.setData(LIVE_DATA_KEY, c as any).catch(() => {});
   },
   select(key) {
     set({ selectedKey: key });
   },
 }));
+
+/** Imports what this iPad had before v1.2 into the current project. */
+export async function importLegacyData(withConfig = true): Promise<{ setlists: number; lyrics: number }> {
+  const { config, lyrics } = legacyData();
+  const current = songStore.getState().config;
+  const base = withConfig && config ? { ...config, lyrics: { ...config.lyrics, ...current.lyrics } } : current;
+  // Old lyrics were keyed by locator id; name them after the locator if it
+  // still exists in this set.
+  const named: Record<string, string> = { ...base.lyrics };
+  let cues: any[] = [];
+  try {
+    cues = liveClient ? ((await liveClient.song.get("cue_points")) as any[]) : [];
+  } catch {
+    cues = [];
+  }
+  let n = 0;
+  for (const [id, text] of Object.entries(lyrics)) {
+    if (!text?.trim()) continue;
+    const cue = cues.find((c: any) => String(c?.raw?.id ?? c?.id) === id);
+    const name = (cue?.raw?.name ?? cue?.name ?? "").trim() || `Letra ${++n}`;
+    named[named[name] ? `${name} (${id})` : name] = text;
+  }
+  const next = { ...base, lyrics: named };
+  songStore.getState().setConfig(next);
+  markLegacyHandled();
+  return { setlists: next.setlists.length, lyrics: Object.keys(lyrics).length };
+}
+
+/** Starts this project with no songs, setlists or lyrics. */
+export function startEmptyProject() {
+  songStore.getState().setConfig({ ...EMPTY_CONFIG });
+  markLegacyHandled();
+}
+
+/** Forget what was read so the next sync reloads the project from Live. */
+export function resetProjectState() {
+  clipCache.clear();
+  songStore.setState({ project: { name: null, ready: false, offerLegacy: false }, selectedKey: null, pendingKey: null });
+}
 
 /* ------------------------------------------------------------------ */
 /* Live data                                                           */
@@ -196,7 +302,13 @@ export function useTrackClips(client: Ableton | null, trackId: string | null, tr
   }, [trackName]);
 
   useEffect(() => {
-    if (!client || !trackId) return;
+    if (!client) return;
+    if (!trackId) {
+      // The track isn't in this set (e.g. a new, empty project): no clips —
+      // never show another project's songs from the cache.
+      setState({ kind: "ready", clips: [], source: "none" });
+      return;
+    }
     let cancelled = false;
     let inFlight = false;
     let lastSig: string | null = null;
@@ -322,44 +434,87 @@ export function useTrackProp<T>(client: Ableton | null, trackId: string | null, 
   return value;
 }
 
-/** Pull the config saved in the Live set (on connect, then every 10 s). */
+/**
+ * Loads the current Live project's data (on connect, then every 5 s, which
+ * also notices when you open another set):
+ *   1. the data saved inside the set, if any;
+ *   2. else this device's copy for a project with that name (set not saved yet);
+ *   3. else empty — offering, once, to import what the iPad had before v1.2.
+ */
 function useLiveConfigSync(client: Ableton | null) {
   useEffect(() => {
     liveClient = client;
     if (!client) return;
     let cancelled = false;
+    let busy = false;
     const pull = async () => {
+      if (busy) return;
+      busy = true;
       try {
-        const doc = (await client.song.getData(LIVE_DATA_KEY)) as Partial<SongConfig> | null;
-        if (cancelled || !doc || typeof doc !== "object" || !doc.songTrack) return;
-        const current = songStore.getState().config;
-        const merged: SongConfig = {
-          ...current,
-          ...doc,
-          picks: doc.picks ?? current.picks,
-          bpm: doc.bpm ?? current.bpm,
-          measured: (doc as any).measured ?? current.measured,
-          setlists: doc.setlists ?? current.setlists,
-        };
-        if (JSON.stringify(merged) !== JSON.stringify(current)) {
-          try {
-            localStorage.setItem(CONFIG_KEY, JSON.stringify(merged));
-          } catch {
-            // ignore
-          }
-          songStore.setState({ config: merged });
+        const name = String((await (client.song as any).get("name").catch(() => "")) ?? "");
+        const doc = (await client.song.getData(LIVE_DATA_KEY).catch(() => null)) as Partial<SongConfig> | null;
+        if (cancelled) return;
+        const st = songStore.getState();
+        const switched = !st.project.ready || st.project.name !== name;
+        if (switched) {
+          clipCache.clear();
+          songStore.setState({ selectedKey: null, pendingKey: null });
         }
-      } catch {
-        // older set without data — keep the local config
+
+        if (doc && typeof doc === "object" && ("songTrack" in doc || "setlists" in doc || "lyrics" in doc)) {
+          const next = normalizeConfig(doc);
+          if (switched || JSON.stringify(next) !== JSON.stringify(st.config)) {
+            songStore.setState({ config: next, project: { name, ready: true, offerLegacy: false } });
+            if (namedProject(name)) {
+              try {
+                localStorage.setItem(projectCacheKey(name), JSON.stringify(next));
+              } catch {
+                // ignore
+              }
+            }
+          }
+          return;
+        }
+
+        // Nothing saved in this set (yet).
+        if (!switched) return;
+        const cached = namedProject(name) ? readJson<Partial<SongConfig>>(projectCacheKey(name)) : null;
+        if (cached && hasContent(cached)) {
+          songStore.setState({ project: { name, ready: true, offerLegacy: false } });
+          songStore.getState().setConfig(normalizeConfig(cached)); // put it back into the set
+          return;
+        }
+        const legacy = legacyData();
+        songStore.setState({
+          config: { ...EMPTY_CONFIG },
+          project: {
+            name,
+            ready: true,
+            offerLegacy: !legacyHandled() && (!!legacy.config || Object.keys(legacy.lyrics).length > 0),
+          },
+        });
+      } finally {
+        busy = false;
       }
     };
     void pull();
-    const timer = window.setInterval(pull, 10_000);
+    const timer = window.setInterval(pull, 5000);
     return () => {
       cancelled = true;
       window.clearInterval(timer);
     };
   }, [client]);
+}
+
+/** Keeps the open Live project's data loaded. Mounted once, at app level. */
+export function ProjectSync({ client }: { client: Ableton | null }) {
+  useLiveConfigSync(client);
+  return null;
+}
+
+/** The current Live project (name, loaded, import offer). */
+export function useProject(): ProjectState {
+  return useStore(songStore, (s) => s.project);
 }
 
 /* ------------------------------------------------------------------ */
@@ -423,7 +578,6 @@ export function formatDuration(sec: number): string {
 }
 
 export function useSongStructure(client: Ableton | null) {
-  useLiveConfigSync(client);
   const rawTracks = useLiveRawList<any>("song", "tracks");
   const config = useStore(songStore, (s) => s.config);
   const selectedKey = useStore(songStore, (s) => s.selectedKey);

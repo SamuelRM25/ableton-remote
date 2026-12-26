@@ -8,6 +8,7 @@ import {
   type ConnectionStatus,
 } from "./settings";
 import { getLicense, needsRefresh, refreshLicense, type LicenseStatus } from "./product";
+import { bandKey, bandMode } from "./band";
 
 /** How often the latency readout in the top bar is refreshed. */
 const PING_INTERVAL_MS = 3_000;
@@ -80,7 +81,8 @@ export const abletonStore = createStore<AbletonStore>((set, get) => ({
     const client = new Ableton({
       host: endpoint.host,
       port: endpoint.port,
-      ...(settings.password ? { password: settings.password } : {}),
+      // The band screen signs in with the band key (read-only connection).
+      ...((bandMode && bandKey()) || settings.password ? { password: (bandMode && bandKey()) || settings.password } : {}),
       connectTimeoutMs: 4_000,
       commandTimeoutMs: COMMAND_TIMEOUT_MS,
       heartbeatInterval: 2_000,
@@ -93,6 +95,8 @@ export const abletonStore = createStore<AbletonStore>((set, get) => ({
       if (owned !== client) return;
       startRetryDelay = 1000;
       startPingLoop(client, (ms) => set({ latencyMs: ms }));
+      // Band screen: tell the script this connection only reads.
+      if (bandMode) void client.sendCommand({ ns: "internal", name: "set_viewer", args: {} } as any).catch(() => {});
       // Ask the script whether this computer is licensed before any view
       // starts talking to Live.
       void getLicense(client)

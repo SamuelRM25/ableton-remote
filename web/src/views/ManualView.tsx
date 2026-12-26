@@ -1,8 +1,10 @@
 import { useState } from "react";
 import { IconChevronDown } from "../components/icons";
 import { APP } from "../lib/app-info";
+import { lang } from "../lib/i18n";
+import { SECTIONS_EN } from "./ManualView.en";
 
-interface Section {
+export interface Section {
   title: string;
   body: React.ReactNode;
 }
@@ -140,6 +142,22 @@ const SECTIONS: Section[] = [
     ),
   },
   {
+    title: "Pantalla para la banda (solo lectura)",
+    body: (
+      <>
+        <p>
+          Para los demás músicos: toca <strong>Banda</strong> en la vista Escenario (o ve a Ajustes → Pantalla para la
+          banda) y que escaneen el código QR con su teléfono o iPad, en el mismo WiFi.
+        </p>
+        <ul>
+          <li>Ven <strong>Escenario</strong> (canción, parte, la que sigue, compás y luces de tiempo), <strong>Letra</strong> (tipo karaoke, baja sola) o <strong>Ambos</strong> a la vez en pantallas grandes. Cada quien elige y ajusta el tamaño de la letra.</li>
+          <li>Es <strong>solo lectura</strong>: no hay transporte ni menús, y la computadora rechaza cualquier orden que cambie Live desde esa conexión, aunque alguien edite la página.</li>
+          <li>El enlace lleva una clave propia de la banda, distinta de tu contraseña. Puede conectarse toda la banda a la vez.</li>
+        </ul>
+      </>
+    ),
+  },
+  {
     title: "Mixer: mezcla completa + MAIN",
     body: (
       <>
@@ -256,7 +274,7 @@ const SECTIONS: Section[] = [
     body: (
       <>
         <ul>
-          <li>Aquí ves el estado, latencia, y cambias host/puerto/password + reconectar.</li>
+          <li>Aquí ves el estado, latencia, cambias host/puerto/password + reconectar, y eliges el idioma de la app.</li>
           <li><strong>Clear local data</strong> borra setlist, letras y bindings del dispositivo.</li>
           <li>Si Safari dice "servidor no responde": mismo WiFi, URL exacta <code>http://IP:39031/</code>, borra caché de Safari, Live abierto con DAWRemote activo.</li>
           <li>Si Live se cierra inesperadamente: al reabrir, <strong>acepta recuperar</strong> el trabajo no guardado. Los backups automáticos viven en <code>[TuProyecto]/Backup/*.als</code>. Guarda con ⌘S de vez en cuando: el setlist de la app se guarda por archivo, y sin archivo no hay a qué anclarlo.</li>
@@ -350,7 +368,7 @@ export function ManualView() {
       </div>
       <div className="flex-1 min-h-0 overflow-auto scroll-touch" style={{ background: "var(--color-bg)" }}>
         <div className="max-w-3xl mx-auto flex flex-col gap-2" style={{ padding: "16px 16px 40px" }}>
-          {SECTIONS.map((s, i) => {
+          {(lang === "en" ? SECTIONS_EN : SECTIONS).map((s, i) => {
             const isOpen = open === i;
             return (
               <div key={i} className="panel overflow-hidden" style={{ padding: 0 }}>
@@ -365,7 +383,7 @@ export function ManualView() {
                   >
                     {String(i + 1).padStart(2, "0")}
                   </span>
-                  <span style={{ flex: 1, fontSize: 15, fontWeight: 700, color: "var(--color-text-1)" }}>
+                  <span translate="no" style={{ flex: 1, fontSize: 15, fontWeight: 700, color: "var(--color-text-1)" }}>
                     {s.title}
                   </span>
                   <span
@@ -381,6 +399,7 @@ export function ManualView() {
                 </button>
                 {isOpen && (
                   <div
+                    translate="no"
                     className="manual-body"
                     style={{
                       padding: "0 16px 18px 52px",

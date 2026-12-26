@@ -3,6 +3,18 @@
 Formato: [versionado semántico](https://semver.org/lang/es/) — MAYOR.MENOR.PARCHE.
 Cada versión nueva se anota aquí arriba, con fecha.
 
+## 1.3.0 — 2026-12-26
+
+### Pantalla para la banda
+- Nueva pantalla de **solo lectura** para los demás músicos: escanean un código QR (vista Escenario → **Banda**, o Ajustes → Pantalla para la banda) y ven **Escenario**, **Letra** tipo karaoke o **Ambos**.
+- La conexión de la banda usa su propia clave y la computadora rechaza cualquier orden que cambie Live, aunque alguien modifique la página.
+
+### App en inglés
+- Toda la app y el manual en **inglés**. Ajustes → Idioma: Automático (según el dispositivo), Español o English.
+
+### Arreglos
+- En pantallas angostas los nombres grandes ya no se cortan a mitad de palabra ("Puen-te").
+
 ## 1.2.2 — 2026-11-07
 
 - Letras: al tocar una parte, la letra se queda donde estabas (ya no salta al final) y la parte entra justo en el cursor; en el iPad el teclado no se cierra.

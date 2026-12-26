@@ -22,6 +22,8 @@ import { StageView } from "./views/StageView";
 import { LyricsView } from "./views/LyricsView";
 import { SettingsView } from "./views/SettingsView";
 import { ManualView } from "./views/ManualView";
+import { BandView } from "./views/BandView";
+import { bandMode, isBandHash } from "./lib/band";
 
 const VIEW_TITLES: Record<ViewId, string> = {
   transport: "Transport",
@@ -50,7 +52,11 @@ function loadView(): ViewId {
 function useHash(): string {
   const [hash, setHash] = useState(() => window.location.hash);
   useEffect(() => {
-    const on = () => setHash(window.location.hash);
+    const on = () => {
+      // Entering or leaving the band screen changes the connection: start over.
+      if (isBandHash(window.location.hash) !== bandMode) window.location.reload();
+      setHash(window.location.hash);
+    };
     window.addEventListener("hashchange", on);
     return () => window.removeEventListener("hashchange", on);
   }, []);
@@ -82,6 +88,17 @@ export function App() {
     void abletonStore.getState().connect();
     return () => abletonStore.getState().disconnect();
   }, []);
+
+  // The band's phones: read-only stage + lyrics (http://<mac>:39031/#banda=<key>).
+  if (bandMode) {
+    return (
+      <div className="h-full w-full">
+        <BandView />
+        <ProjectSync client={client} />
+        <Toasts />
+      </div>
+    );
+  }
 
   // Second device on stage: http://<mac>:39031/#escenario shows only this.
   if (hash === "#escenario") {

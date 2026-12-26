@@ -39,7 +39,9 @@ export function FitText({
       const w = box.clientWidth;
       const h = box.clientHeight;
       if (w <= 0 || h <= 0) return;
-      // Binary search the largest size whose wrapped text fits the box.
+      // Binary search the largest size whose wrapped text fits the box,
+      // wrapping only between words ("Puente" must never become "Puen/te").
+      text.style.overflowWrap = "normal";
       let lo = min;
       let hi = max;
       let best = min;
@@ -55,6 +57,8 @@ export function FitText({
         }
       }
       text.style.fontSize = `${best}px`;
+      // A single word too long even at the smallest size: let it break.
+      if (text.scrollWidth > w + 1) text.style.overflowWrap = "anywhere";
       setSize(best);
     };
 
@@ -74,8 +78,8 @@ export function FitText({
           fontSize: size,
           lineHeight,
           width: "100%",
-          overflowWrap: "break-word",
-          hyphens: "auto",
+          overflowWrap: "normal",
+          hyphens: "manual",
         }}
       >
         {children}

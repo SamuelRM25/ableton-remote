@@ -21,8 +21,10 @@ import { useLiveRawList } from "../lib/list-hooks";
 import { formatDuration, useSongStructure } from "../lib/song-structure";
 import { colorToHex } from "../lib/color";
 import { FitText } from "../components/FitText";
+import { BandPanel } from "../components/ProductPanels";
+import { useState } from "react";
 
-export function StageView({ standalone }: { standalone?: boolean }) {
+export function StageView({ standalone, band }: { standalone?: boolean; band?: boolean }) {
   const client = useAbleton();
   const status = useConnectionStatus();
   const clock = useSongClock(client);
@@ -30,6 +32,7 @@ export function StageView({ standalone }: { standalone?: boolean }) {
   const cues = useLiveRawList<any>("song", "cue_points");
   const projectName = useLiveProp<string>(client, (c) => c.song, "name", { listen: false, pollMs: 4000 });
 
+  const [showBand, setShowBand] = useState(false);
   const barQ = (clock.beatsPerBar * 4) / clock.beatUnit;
   const connected = status.kind === "connected";
 
@@ -149,6 +152,17 @@ export function StageView({ standalone }: { standalone?: boolean }) {
           {songLeftSec !== null && <VfdStat value={formatDuration(songLeftSec)} label="Falta" size="clamp(18px, min(2.8vw, 4.2vh), 32px)" />}
         </div>
         {!standalone && (
+          <button
+            type="button"
+            onClick={() => setShowBand(true)}
+            className="tactile label-cap shrink-0"
+            style={{ padding: "8px 10px", fontSize: 10, color: "var(--color-accent-cue)" }}
+            title="Pantalla para la banda (solo lectura)"
+          >
+            Banda
+          </button>
+        )}
+        {!standalone && (
           <a
             href="#escenario"
             className="tactile label-cap shrink-0 hidden md:inline-flex"
@@ -245,7 +259,28 @@ export function StageView({ standalone }: { standalone?: boolean }) {
         )}
       </div>
 
-      {standalone && (
+      {showBand && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Pantalla para la banda"
+          onClick={() => setShowBand(false)}
+          style={{ position: "absolute", inset: 0, zIndex: 20, display: "flex", alignItems: "center", justifyContent: "center", background: "rgba(5,6,8,0.82)", backdropFilter: "blur(6px)", padding: 16 }}
+        >
+          <div className="panel" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 560, width: "100%", padding: 22 }}>
+            <div className="flex items-center" style={{ marginBottom: 14 }}>
+              <span style={{ ...stageLabel, marginBottom: 0, color: "var(--color-accent-cue)" }}>Pantalla para la banda</span>
+              <span className="flex-1" />
+              <button type="button" className="tactile" onClick={() => setShowBand(false)} style={{ height: 34, padding: "0 14px", fontWeight: 700 }}>
+                Listo
+              </button>
+            </div>
+            <BandPanel bare />
+          </div>
+        </div>
+      )}
+
+      {standalone && !band && (
         <a
           href="#"
           onClick={() => {

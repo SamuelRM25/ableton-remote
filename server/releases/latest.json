@@ -1,10 +1,10 @@
 {
-  "version": "1.2.2",
+  "version": "1.3.0",
   "date": "2026-12-26",
-  "file": "DAWRemote-1.2.2.zip",
-  "size": 1051035,
-  "sha256": "bbd1a3c34638ba8efa25b88874080819cb4582065d90b70c7fc3f24128fb3bca",
-  "signature": "8b9d7120487cc32e0991ede185e4ad7aa083c6874463bea88b86c62c0468e5dbc8374ebafb1f335fced6aebe8d8fc6d0a601a25e621f9097b7d76de061830a0f",
+  "file": "DAWRemote-1.3.0.zip",
+  "size": 1075200,
+  "sha256": "c5e42216094dba488211fd9fc5990affe4eaec9762244b859741d3c329f2841f",
+  "signature": "badb90dd45c80bd90f18d740f0cd405cc8cb53f0c709e236679bd798984ee6a9e3b0d90a2c821c2c286e03ebb33d1bab5f98b70a7d7409184aa52c8378afd700",
   "min_live": "11.0",
-  "notes": "- Letras: al tocar una parte, la letra se queda donde estabas (ya no salta al final) y la parte entra justo en el cursor; en el iPad el teclado no se cierra."
+  "notes": "### Pantalla para la banda\n- Nueva pantalla de **solo lectura** para los demás músicos: escanean un código QR (vista Escenario → **Banda**, o Ajustes → Pantalla para la banda) y ven **Escenario**, **Letra** tipo karaoke o **Ambos**.\n- La conexión de la banda usa su propia clave y la computadora rechaza cualquier orden que cambie Live, aunque alguien modifique la página.\n\n### App en inglés\n- Toda la app y el manual en **inglés**. Ajustes → Idioma: Automático (según el dispositivo), Español o English.\n\n### Arreglos\n- En pantallas angostas los nombres grandes ya no se cortan a mitad de palabra (\"Puen-te\")."
 }

@@ -5,6 +5,7 @@
  *   - Marcas:  Live's locators (count-in, loop to next, groups, export…).
  */
 import { useState } from "react";
+import { lang } from "../lib/i18n";
 import type { Ableton } from "ableton-js";
 import { LedKey } from "../components/hw";
 import { SongView } from "./SongView";
@@ -39,7 +40,7 @@ export function SetlistHub({ client }: { client: Ableton | null }) {
         Setlist
       </span>
       <LedKey size="sm" variant="ring" color="cue" active={tab === "live"} label="En vivo" onClick={() => setTab("live")} />
-      <LedKey size="sm" variant="ring" color="cue" active={tab === "build"} label="Armar" onClick={() => setTab("build")} />
+      <LedKey size="sm" variant="ring" color="cue" active={tab === "build"} label={lang === "en" ? "Build" : "Armar"} onClick={() => setTab("build")} />
       <LedKey size="sm" variant="ring" color="cue" active={tab === "marks"} label="Marcas" onClick={() => setTab("marks")} />
     </div>
   );

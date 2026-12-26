@@ -126,7 +126,7 @@ function FreePads({ modeSwitch }: { modeSwitch: React.ReactNode }) {
       <ViewStrip>
         {modeSwitch}
         <span className="value-mono hidden md:inline" style={{ fontSize: 12, color: "var(--color-text-3)" }}>
-          {bound} de {PADS} asignados
+          {`${bound} de ${PADS} asignados`}
         </span>
         <div className="flex-1" />
         {editing && <LedKey size="sm" label="Auto 8×8" onClick={autoMap} title="Asignar las primeras 8 pistas × 8 escenas" />}

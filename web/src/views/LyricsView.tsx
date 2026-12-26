@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { lang } from "../lib/i18n";
 import { useAbleton } from "../lib/hooks";
 import { importLegacyData, legacyData, legacyHandled, useProject, useSongStructure, type SongItem } from "../lib/song-structure";
 import { LedKey } from "../components/hw";
@@ -73,10 +74,12 @@ const exact = (s: string) =>
 const loose = (s: string) => exact(s).replace(/\s*(x\s*\d+|\d+)$/, "").trim();
 
 /** Common part names, offered as buttons while editing. */
-const COMMON_PARTS = [
-  "Intro", "Verso", "Verso 2", "Verso 3", "Pre-coro", "Coro", "Coro 2", "Post-coro", "Puente",
-  "Interludio", "Instrumental", "Solo", "Vamp", "Tag", "Outro", "Final",
-];
+const COMMON_PARTS =
+  lang === "en"
+    ? ["Intro", "Verse", "Verse 2", "Verse 3", "Pre-chorus", "Chorus", "Chorus 2", "Post-chorus", "Bridge",
+       "Interlude", "Instrumental", "Solo", "Vamp", "Tag", "Outro", "Ending"]
+    : ["Intro", "Verso", "Verso 2", "Verso 3", "Pre-coro", "Coro", "Coro 2", "Post-coro", "Puente",
+       "Interludio", "Instrumental", "Solo", "Vamp", "Tag", "Outro", "Final"];
 
 function readPref<T extends string | number>(key: string, fallback: T): T {
   try {
@@ -95,13 +98,18 @@ function writePref(key: string, v: string | number) {
   }
 }
 
-export function LyricsView() {
+/**
+ * Lyrics, karaoke style. With `band`, a read-only version for the band
+ * screen: always follows the song Live is playing, no song list, no editing.
+ */
+export function LyricsView({ band = false }: { band?: boolean } = {}) {
   const client = useAbleton();
   const st = useSongStructure(client);
   const project = useProject();
   const { config } = st;
 
-  const [mode, setModeState] = useState<Mode>(() => (readPref<string>(MODE_KEY, "setlist") === "all" ? "all" : "setlist"));
+  const [modeState, setModeState] = useState<Mode>(() => (readPref<string>(MODE_KEY, "setlist") === "all" ? "all" : "setlist"));
+  const mode: Mode = band ? "all" : modeState;
   const setMode = (m: Mode) => {
     setModeState(m);
     writePref(MODE_KEY, m);
@@ -112,7 +120,8 @@ export function LyricsView() {
     setSizeState(v);
     writePref(SIZE_KEY, v);
   };
-  const [follow, setFollow] = useState(true);
+  const [followState, setFollow] = useState(true);
+  const follow = band || followState;
   const [selName, setSelName] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState("");
@@ -332,7 +341,7 @@ export function LyricsView() {
 
   const legacy = useMemo(() => legacyData(), []);
   const legacyCount = Object.values(legacy.lyrics).filter((t) => t?.trim()).length;
-  const canRecover = legacyCount > 0 && !legacyHandled() && Object.keys(config.lyrics).length === 0 && !project.offerLegacy;
+  const canRecover = !band && legacyCount > 0 && !legacyHandled() && Object.keys(config.lyrics).length === 0 && !project.offerLegacy;
 
   if (!client) return <Empty>Sin conexión con Live</Empty>;
   if (!project.ready) return <Empty>Leyendo el proyecto de Live…</Empty>;
@@ -344,6 +353,7 @@ export function LyricsView() {
   return (
     <div className="h-full flex flex-col">
       {/* Toolbar */}
+      {!band && (
       <div
         className="shrink-0 flex flex-wrap items-center gap-2"
         style={{ padding: "10px 14px", background: "var(--color-surface-1)", borderBottom: "1px solid var(--color-border)" }}
@@ -388,6 +398,7 @@ export function LyricsView() {
           <LedKey size="md" label="Editar" disabled={!selName} onClick={startEdit} />
         )}
       </div>
+      )}
 
       {canRecover && (
         <div className="shrink-0 flex flex-wrap items-center gap-3" style={{ padding: "10px 16px", background: "#1d1709", borderBottom: "1px solid #5a3c10", fontSize: 14 }}>
@@ -409,6 +420,7 @@ export function LyricsView() {
 
       <div className="flex-1 min-h-0 flex">
         {/* Song list */}
+        {!band && (
         <nav
           aria-label="Canciones"
           className="shrink-0 overflow-y-auto scroll-touch hidden md:block"
@@ -457,10 +469,12 @@ export function LyricsView() {
             ))}
           </ul>
         </nav>
+        )}
 
         {/* Lyrics */}
         <div className="flex-1 min-w-0 flex flex-col">
           {/* Narrow screens: song picker */}
+          {!band && (
           <div className="md:hidden shrink-0" style={{ padding: "8px 12px", borderBottom: "1px solid var(--color-border)" }}>
             <select
               aria-label="Canción"
@@ -485,6 +499,7 @@ export function LyricsView() {
               ))}
             </select>
           </div>
+          )}
 
           {selName && (
             <div className="shrink-0 flex items-center gap-3" style={{ padding: "12px 20px 8px" }}>
@@ -493,11 +508,17 @@ export function LyricsView() {
                   {songNumber(selName)} / {listSongs.length}
                 </span>
               )}
-              <h2 style={{ margin: 0, fontFamily: "var(--font-display)", fontSize: 26, fontWeight: 700, letterSpacing: "0.02em" }} className="truncate">
+              <h2 translate="no" style={{ margin: 0, fontFamily: "var(--font-display)", fontSize: 26, fontWeight: 700, letterSpacing: "0.02em" }} className="truncate">
                 {selName}
               </h2>
               {isLive && <span className="label-cap" style={{ fontSize: 10, color: "var(--color-accent-play)" }}>● En vivo{karaoke?.partName ? ` · ${karaoke.partName}` : ""}</span>}
               <div className="flex-1" />
+              {band && (
+                <>
+                  <LedKey size="sm" label="A−" title="Letra más chica" onClick={() => setSize(size - 4)} width={44} />
+                  <LedKey size="sm" label="A+" title="Letra más grande" onClick={() => setSize(size + 4)} width={44} />
+                </>
+              )}
               {paused && karaoke && (
                 <LedKey
                   size="sm"
@@ -587,7 +608,7 @@ export function LyricsView() {
                 {parsed.sections.map((sct, si) => {
                   const current = karaoke?.section === si;
                   return (
-                    <section key={si} style={{ marginBottom: size * 0.9 }}>
+                    <section key={si} translate="no" style={{ marginBottom: size * 0.9 }}>
                       {sct.title !== null && (
                         <div
                           className="label-cap"
@@ -635,7 +656,15 @@ export function LyricsView() {
                 })}
               </div>
             ) : (
-              <Empty>{selName ? "Esta canción no tiene letra. Toca Editar para escribirla." : "Elige una canción"}</Empty>
+              <Empty>
+                {band
+                  ? selName
+                    ? "Esta canción todavía no tiene letra."
+                    : "Esperando la primera canción…"
+                  : selName
+                    ? "Esta canción no tiene letra. Toca Editar para escribirla."
+                    : "Elige una canción"}
+              </Empty>
             )}
           </div>
         </div>

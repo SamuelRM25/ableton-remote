@@ -3,6 +3,7 @@ import time
 import Live
 from _Framework.ControlSurface import ControlSurface
 
+from . import Band
 from .Config import APP_VERSION, DEBUG, PLUGIN_NAME
 from .Licensing import license as lic
 from .Logging import logger
@@ -190,6 +191,20 @@ class DAWRemote(ControlSurface):
         for command in commands:
             try:
                 namespace = command.get("ns")
+                name = command.get("name")
+                # Band screen: a connection can declare itself read-only (one way).
+                if namespace == "internal" and name == "set_viewer":
+                    connection.viewer = True
+                    results.append({"ok": True, "data": True})
+                    continue
+                if namespace == "internal" and name == "get_band_key":
+                    if getattr(connection, "viewer", False):
+                        raise Exception("Solo lectura")
+                    results.append({"ok": True, "data": Band.band_key()})
+                    continue
+                if getattr(connection, "viewer", False) and not Band.allowed(namespace, name):
+                    results.append({"ok": False, "error": "Solo lectura", "errorType": "ViewOnly"})
+                    continue
                 if namespace not in self.handlers:
                     raise Exception(f"No handler for namespace {namespace}")
                 if namespace not in OPEN_NAMESPACES and not lic.session_allowed():

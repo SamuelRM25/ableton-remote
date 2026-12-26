@@ -4,7 +4,14 @@ import { useSettings, useConnectionStatus, useLatency } from "../lib/hooks";
 import { DEFAULT_SETTINGS } from "../lib/settings";
 import { BackupPanel } from "../components/BackupPanel";
 import { AboutPanel } from "../components/AboutPanel";
-import { ConnectPanel, LicensePanel, UpdatePanel } from "../components/ProductPanels";
+import { BandPanel, ConnectPanel, LicensePanel, UpdatePanel } from "../components/ProductPanels";
+import { langPref, setLangPref, type LangPref } from "../lib/i18n";
+
+const LANGS: [LangPref, string][] = [
+  ["auto", "Auto"],
+  ["es", "Español"],
+  ["en", "English"],
+];
 
 export function SettingsView() {
   const settings = useSettings();
@@ -32,8 +39,38 @@ export function SettingsView() {
   return (
     <div className="h-full overflow-auto scroll-touch p-4 sm:p-6">
       <div className="max-w-2xl flex flex-col gap-5">
+        <Section title="Idioma · Language">
+          <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Idioma de la app">
+            {LANGS.map(([value, label]) => {
+              const on = langPref() === value;
+              return (
+                <button
+                  key={value}
+                  role="radio"
+                  aria-checked={on}
+                  translate="no"
+                  onClick={() => !on && setLangPref(value)}
+                  className="tactile"
+                  style={{
+                    height: 40,
+                    padding: "0 16px",
+                    fontWeight: 600,
+                    fontSize: 14,
+                    borderRadius: 8,
+                    color: on ? "var(--color-text-inverse)" : "var(--color-text-1)",
+                    background: on ? "var(--color-accent-cue)" : "var(--color-surface-2)",
+                    border: "1px solid var(--color-border)",
+                  }}
+                >
+                  {label}
+                </button>
+              );
+            })}
+          </div>
+        </Section>
+
         <Section title="Conexión">
-          <Row label="Status">
+          <Row label="Estado">
             <span
               className="value-mono"
               style={{
@@ -71,7 +108,7 @@ export function SettingsView() {
                 borderRadius: 8,
               }}
             >
-              Save & reconnect
+              Guardar y reconectar
             </button>
             <button
               onClick={() => abletonStore.getState().reconnect()}
@@ -87,7 +124,7 @@ export function SettingsView() {
                 borderRadius: 8,
               }}
             >
-              Reconnect
+              Reconectar
             </button>
           </div>
         </Section>
@@ -96,7 +133,7 @@ export function SettingsView() {
           <BackupPanel />
         </Section>
 
-        <Section title="Local data">
+        <Section title="Datos locales">
           <p
             style={{
               fontSize: 13,
@@ -123,13 +160,14 @@ export function SettingsView() {
               marginTop: 8,
             }}
           >
-            Clear local data
+            Borrar datos locales
           </button>
         </Section>
 
         <LicensePanel />
         <UpdatePanel />
         <ConnectPanel />
+        <BandPanel />
         <AboutPanel />
       </div>
     </div>

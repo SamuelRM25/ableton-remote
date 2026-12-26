@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { bandUrl } from "../lib/band";
 import qrcode from "qrcode-generator";
 import { abletonStore } from "../lib/ableton-store";
 import { useAbleton, useLicense, useLiveProp, useRawAbleton } from "../lib/hooks";
@@ -313,4 +314,48 @@ export function ConnectPanel() {
       </div>
     </Panel>
   );
+}
+
+/* ------------------------------------------------------------------ */
+/* Band screen                                                         */
+/* ------------------------------------------------------------------ */
+
+/** The read-only link for the band, with its own key (see lib/band.ts). */
+export function useBandLink(): string | null {
+  const client = useRawAbleton();
+  const [sys, setSys] = useState<SystemInfo | null>(null);
+  const [key, setKey] = useState<string | null | undefined>(undefined);
+  useEffect(() => {
+    if (!client) return;
+    void getSystem(client).then(setSys);
+    void client
+      .sendCommand({ ns: "internal", name: "get_band_key", args: {} } as any)
+      .then((k: unknown) => setKey(typeof k === "string" ? k : null))
+      .catch(() => setKey(null)); // older script: link without key
+  }, [client]);
+  if (key === undefined) return null;
+  const page = window.location;
+  const host = sys?.ips[0] && /^(localhost|127\.)/.test(page.hostname) ? sys.ips[0] : page.hostname;
+  const port = sys?.port ?? (Number(page.port) || 39031);
+  return bandUrl(`http://${host}:${port}/`, key);
+}
+
+export function BandPanel({ bare }: { bare?: boolean }) {
+  const link = useBandLink();
+  const body = (
+    <div className="flex flex-wrap gap-5 items-center">
+      {link ? <Qr text={link} size={190} /> : <div style={{ width: 190, height: 190, borderRadius: 10, background: "var(--color-surface-3)" }} />}
+      <div style={{ minWidth: 220, flex: 1 }}>
+        <p style={{ margin: 0, fontSize: 13.5, color: "var(--color-text-2)", lineHeight: 1.55 }}>
+          Los músicos escanean este código y ven la canción, la parte que suena, la que sigue y la letra. No pueden tocar nada de Live.
+        </p>
+        {link && (
+          <div className="value-mono" style={{ fontSize: 14, margin: "10px 0 0", color: "var(--color-text-1)", wordBreak: "break-all" }}>
+            {link}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+  return bare ? body : <Panel title="Pantalla para la banda (solo lectura)">{body}</Panel>;
 }

@@ -10,6 +10,7 @@ import socket
 import threading
 import time
 
+from .Band import band_key
 from .Config import DEBUG, PASSWORD, PLUGIN_NAME, WEBSOCKET_HOST, WEBSOCKET_PORT
 from .Logging import logger
 from .StaticServer import serve_static
@@ -68,8 +69,8 @@ def _random_salt():
     return raw
 
 
-def _auth_hash(salt):
-    return hmac.new(to_bytes(PASSWORD), to_bytes(salt), hashlib.sha256).hexdigest()
+def _auth_hash(salt, secret=None):
+    return hmac.new(to_bytes(PASSWORD if secret is None else secret), to_bytes(salt), hashlib.sha256).hexdigest()
 
 
 class ClientConnection:
@@ -91,6 +92,8 @@ class ClientConnection:
         self._closed = False
         self.authenticated = not _auth_enabled()
         self.auth_salt = None
+        # Band screen: may read Live but never change it (see Band.py).
+        self.viewer = False
         thread = threading.Thread(target=self._send_loop, daemon=True)
         thread.start()
 
@@ -564,6 +567,11 @@ class Socket:
         if client.auth_salt and args.get("hash") == _auth_hash(client.auth_salt):
             client.authenticated = True
             logger.info("Client authenticated")
+            return False
+        if client.auth_salt and args.get("hash") == _auth_hash(client.auth_salt, band_key()):
+            client.authenticated = True
+            client.viewer = True
+            logger.info("Band screen connected (read-only)")
             return False
 
         logger.info("Client authentication failed")

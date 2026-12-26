@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { lang } from "../lib/i18n";
 import type { Ableton } from "ableton-js";
 import { useAbleton, useLiveProp } from "../lib/hooks";
 import { useLiveRawList } from "../lib/list-hooks";
@@ -40,29 +41,14 @@ interface SetlistState {
 }
 
 /** Canonical worship song flow (used for the "next suggested" hint). */
-const SONG_FLOW = [
-  "Intro",
-  "Verso 1",
-  "Verso 2",
-  "Verso 3",
-  "Pre-Coro",
-  "Coro",
-  "Coro 2",
-  "Post-Coro",
-  "Puente",
-  "Puente 2",
-  "Interludio",
-  "Instrumental",
-  "Solo",
-  "Subir Intensidad",
-  "Bajada",
-  "Espontáneo",
-  "Tag",
-  "Ofrenda",
-  "Final",
-];
+const SONG_FLOW =
+  lang === "en"
+    ? ["Intro", "Verse 1", "Verse 2", "Verse 3", "Pre-Chorus", "Chorus", "Chorus 2", "Post-Chorus", "Bridge", "Bridge 2",
+       "Interlude", "Instrumental", "Solo", "Build", "Breakdown", "Spontaneous", "Tag", "Offering", "Ending"]
+    : ["Intro", "Verso 1", "Verso 2", "Verso 3", "Pre-Coro", "Coro", "Coro 2", "Post-Coro", "Puente", "Puente 2",
+       "Interludio", "Instrumental", "Solo", "Subir Intensidad", "Bajada", "Espontáneo", "Tag", "Ofrenda", "Final"];
 
-const DEFAULT_FAVORITES = ["Coro", "Puente"];
+const DEFAULT_FAVORITES = lang === "en" ? ["Chorus", "Bridge"] : ["Coro", "Puente"];
 
 const BASE_KEY = "ableton-remote.setlist.v3";
 const LEGACY_KEY = "ableton-remote.setlist.v2";

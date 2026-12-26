@@ -1,4 +1,5 @@
 import { useAbleton, useLiveProp, useSongToggle } from "../lib/hooks";
+import { lang } from "../lib/i18n";
 import { TempoDial } from "../components/TempoDial";
 import { useLiveRawList } from "../lib/list-hooks";
 import { toast } from "../lib/toast";
@@ -60,7 +61,7 @@ export function TransportView() {
               <div className="seg" style={{ fontSize: "clamp(24px, 5vw, 36px)", lineHeight: 1 }}>
                 {clock.signatureDisplay}
               </div>
-              <div style={vfdCaption}>Compás</div>
+              <div style={vfdCaption}>{lang === "en" ? "Time sig." : "Compás"}</div>
             </div>
           </div>
           <div className="flex flex-wrap gap-2 mt-4">
@@ -146,7 +147,7 @@ export function TransportView() {
         </Plate>
 
         {/* Signature */}
-        <Plate title="Compás">
+        <Plate title={lang === "en" ? "Time signature" : "Compás"}>
           <div className="flex items-center justify-center gap-4">
             <Stepper
               value={signatureNum ?? 4}

@@ -3,6 +3,10 @@
 Formato: [versionado semántico](https://semver.org/lang/es/) — MAYOR.MENOR.PARCHE.
 Cada versión nueva se anota aquí arriba, con fecha.
 
+## 1.3.1 — 2026-12-26
+
+- Ajustes → Licencia → **Mi cuenta** abre el portal de clientes de Polar: ahí ves tu clave y tus recibos, cancelas el plan mensual o anual y liberas una computadora.
+
 ## 1.3.0 — 2026-12-26
 
 ### Pantalla para la banda

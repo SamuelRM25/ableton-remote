@@ -7,7 +7,8 @@ import { APP } from "./app-info";
 
 const API_KEY = "daw-remote.api";
 export const BUY_URL = "https://dawremote.app/#precios";
-export const ACCOUNT_URL = "https://cuenta.dawremote.app";
+/** Polar customer portal: license key, receipts, cancel a plan, free a computer. */
+export const ACCOUNT_URL = "https://polar.sh/rs-software-solutions/portal";
 
 /** api.dawremote.app, or an override for testing (?api=http://…). */
 export function apiBase(): string {

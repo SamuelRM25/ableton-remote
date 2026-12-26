@@ -87,7 +87,7 @@ ${body.trim()}
   <div class="wrap">
     <div>
       <p>© <span data-year>2026</span> RS Software Solutions · Huehuetenango, Guatemala</p>
-      <p><a href="mailto:soporte@dawremote.app">soporte@dawremote.app</a></p>
+      <p><a href="mailto:samuel.ramirez25prs@gmail.com">samuel.ramirez25prs@gmail.com</a></p>
       <p>${t.trademark}</p>
     </div>
     <nav aria-label="${t.legal}">

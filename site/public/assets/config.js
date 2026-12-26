@@ -9,8 +9,8 @@ window.DAWREMOTE = {
     founder: "https://buy.polar.sh/polar_cl_eD1Q0j7SqQMrm1FWALO1yAGyXZ0onI2adVWUb4bigCl",
   },
   download: {
-    mac: "",
+    mac: "https://api.dawremote.app/v1/downloads/DAW-Remote-1.2.2.pkg",
     windows: "",
   },
-  support: "soporte@dawremote.app",
+  support: "samuel.ramirez25prs@gmail.com",
 };

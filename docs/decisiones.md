@@ -15,7 +15,7 @@ Tomadas el 2026-11-03 por Oscar Samuel Ramírez Martínez.
 | Reembolsos | 7 días desde la compra; en el mensual no se reembolsa el mes en curso |
 | Impuestos | Se suman al pagar (Lemon Squeezy los calcula según el país) |
 | Vendedor legal | Oscar Samuel Ramírez Martínez (persona individual), nombre comercial RS Software Solutions |
-| Contacto público | soporte@dawremote.app; el WhatsApp (+502) 3902-9076 solo para clientes (cuenta y app) |
+| Contacto público | samuel.ramirez25prs@gmail.com; el WhatsApp (+502) 3902-9076 solo para clientes (cuenta y app) |
 | Idioma | Español e inglés desde el lanzamiento (web y app) |
 | Logo | Propuesta propia con el estilo del display ámbar de la app |
 | Fotos / video | Capturas por ahora; Samuel graba material real después |

@@ -12,4 +12,6 @@ server/.secrets/
 server/data/
 server/releases/*.pkg
 *.pkg
+# El instalador público se sirve desde api.dawremote.app/v1/downloads/
+!server/releases/DAW-Remote-*.pkg
 server/releases/*-dev.zip

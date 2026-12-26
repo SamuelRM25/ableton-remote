@@ -22,7 +22,7 @@
     });
   }
 
-  var mail = "mailto:" + (cfg.support || "soporte@dawremote.app") + "?subject=" +
+  var mail = "mailto:" + (cfg.support || "samuel.ramirez25prs@gmail.com") + "?subject=" +
     encodeURIComponent(en ? "DAW Remote beta" : "Beta de DAW Remote");
   wire("[data-checkout]", cfg.checkout, null);
   wire("[data-download]", cfg.download, mail);

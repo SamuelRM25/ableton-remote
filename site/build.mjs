@@ -40,6 +40,8 @@ const pages = [
   ["legal/refunds.en.html", "en", "en/refunds", "reembolsos", "Refund policy", "Refunds within 7 days of purchase."],
   ["pages/bienvenida.es.html", "es", "bienvenida", "en/welcome", "Bienvenido", "Cómo empezar a usar DAW Remote."],
   ["pages/welcome.en.html", "en", "en/welcome", "bienvenida", "Welcome", "How to get started with DAW Remote."],
+  ["pages/gracias.es.html", "es", "gracias", "en/thanks", "Gracias por tu compra", "Cómo activar tu licencia de DAW Remote."],
+  ["pages/thanks.en.html", "en", "en/thanks", "gracias", "Thank you", "How to activate your DAW Remote license."],
 ];
 
 const esc = (s) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;");

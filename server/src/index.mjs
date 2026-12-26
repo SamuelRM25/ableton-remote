@@ -6,6 +6,8 @@
  *   DB_HOST, DB_PORT, DB_NAME, DB_USER, DB_PASSWORD   MySQL (required in production)
  *   PRIVATE_KEY_PEM        contents of server/.secrets/ed25519-private.pem
  *   PUBLIC_URL             https://api.dawremote.app
+ *   POLAR_ORG_ID           Polar organization id (Settings → General), required to sell
+ *   POLAR_ACCESS_TOKEN     optional Polar token (license_keys:write, orders:read) to tell the plan
  *   LEMON_STORE_ID         reject keys from other Lemon Squeezy stores
  *   LEMON_WEBHOOK_SECRET   signing secret of the Lemon Squeezy webhook
  *   LEMON_PLAN_MAP         optional JSON {"<variant_id>":"monthly", …}
@@ -20,7 +22,7 @@ import { basename, join, resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { issue, loadKeys, readToken } from "./tokens.mjs";
 import { openStore } from "./store.mjs";
-import { LicenseProblem, lemonSqueezy, ownKeys } from "./providers.mjs";
+import { LicenseProblem, lemonSqueezy, ownKeys, polar } from "./providers.mjs";
 
 const here = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const env = process.env;
@@ -78,7 +80,9 @@ const lemon = lemonSqueezy({
   storeId: env.LEMON_STORE_ID || null,
   planMap: env.LEMON_PLAN_MAP ? JSON.parse(env.LEMON_PLAN_MAP) : {},
 });
-const providerFor = (key) => (/^DAWR-/i.test(key) ? own : lemon);
+const polarKeys = polar({ orgId: env.POLAR_ORG_ID || null, accessToken: env.POLAR_ACCESS_TOKEN || null });
+// Own keys look like DAWR-XXXXXX-XXXXXX-XXXXXX; Polar keys start with DAWREMOTE-.
+const providerFor = (key) => (/^DAWR-[0-9A-F]{6}-/i.test(key) ? own : polarKeys);
 
 /* ----------------------------------------------------------- helpers */
 
@@ -163,7 +167,7 @@ async function activate(body) {
   const provider = providerFor(key);
   const info = await provider.activate(key, machine);
   const seats = info.seats ?? SEATS_DEFAULT;
-  // Lemon Squeezy enforces its own activation limit; our own keys are counted here.
+  // Polar enforces its own activation limit; our own keys are counted here.
   if (provider === own && (await store.countActivations(key)) >= seats) {
     throw new LicenseProblem(`Esta clave ya está activada en ${seats} computadoras. Desactiva una desde la otra computadora o desde tu cuenta.`, 403);
   }
